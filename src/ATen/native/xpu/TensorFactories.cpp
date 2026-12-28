@@ -127,7 +127,12 @@ Tensor& randperm_out_xpu(
     return result;
   }
 
+#ifdef PYTORCH_LIBSYCL_COMPAT
+  TORCH_CHECK_NOT_IMPLEMENTED(
+      false, "randperm on XPU requires sycl::local_accessor support.");
+#else
   native::xpu::randperm_kernel(result, n, generator);
+#endif
 
   return result;
 }

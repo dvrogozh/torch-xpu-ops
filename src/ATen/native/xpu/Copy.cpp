@@ -95,11 +95,16 @@ void memcpyAsync(
   // force use of the SYCL queue copy engine instead, e.g. for benchmarking
   static const bool use_copy_engine =
       c10::utils::check_env("TORCH_XPU_USE_COPY_ENGINE").value_or(false);
-  if (!use_copy_engine &&
-      (dev.ext_oneapi_architecture_is(
-           sycl::ext::oneapi::experimental::architecture::intel_gpu_pvc) ||
-       dev.ext_oneapi_architecture_is(
-           sycl::ext::oneapi::experimental::architecture::intel_gpu_pvc_vg))) {
+#ifdef SYCL_EXT_ONEAPI_DEVICE_ARCHITECTURE
+  const bool is_pvc =
+      dev.ext_oneapi_architecture_is(
+          sycl::ext::oneapi::experimental::architecture::intel_gpu_pvc) ||
+      dev.ext_oneapi_architecture_is(
+          sycl::ext::oneapi::experimental::architecture::intel_gpu_pvc_vg);
+#else
+  const bool is_pvc = false;
+#endif
+  if (!use_copy_engine && is_pvc) {
     copy_kernel(iter);
   } else {
     auto dst = (char*)iter.data_ptr(0);
@@ -152,10 +157,12 @@ void copy_device_to_device(
 
   if (memcpy_eligible) {
     memcpyAsync(iter, copy_stream, p2p_enabled);
+#ifndef PYTORCH_LIBSYCL_COMPAT // requires sycl::local_accessor
   } else if (
       same_type && same_conj && same_neg &&
       can_use_channels_last_transpose_kernel(iter)) {
     channels_last_transpose_kernel(iter);
+#endif
   } else {
     if (same_neg) {
       if (!same_conj) {
