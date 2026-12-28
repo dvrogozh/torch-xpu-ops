@@ -13,6 +13,14 @@ file(GLOB xpu_sycl "native/xpu/sycl/*.cpp" "native/sparse/xpu/sycl/*.cpp" "nativ
 file(GLOB xpu_sycltla "native/transformers/xpu/flash_attn/sycltla/*.cpp")
 file(GLOB xpu_sleep "xpu/Sleep.cpp")
 
+if(DEFINED BUILD_EAGER_MODE AND NOT BUILD_EAGER_MODE)
+  # Subset of kernels which matches cmake/xpu_op_allowlist.txt in PyTorch.
+  list(FILTER xpu_native_cpp INCLUDE REGEX
+    "/native/xpu/(Copy|Resize|TensorFactories|UnaryOps)\\.cpp$|/flash_attn/flash_api\\.cpp$")
+  list(FILTER xpu_sycl INCLUDE REGEX
+    "/native/xpu/sycl/(AbsKernel|ComplexKernels|CopyKernel|ResizeKernel|TensorFactoriesKernels|Unary[A-Za-z0-9]*)\\.cpp$")
+endif()
+
 if(USE_ONEMKL_XPU)
   file(GLOB xpu_mkl "native/xpu/mkl/*.cpp")
   list(APPEND ATen_XPU_MKL_SRCS ${xpu_mkl})

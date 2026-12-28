@@ -79,7 +79,7 @@ if(USE_SYCLTLA)
   include(${TORCH_XPU_OPS_ROOT}/cmake/SYCLTLA.cmake)
 endif()
 
-if(BUILD_TEST)
+if(BUILD_TEST AND (BUILD_EAGER_MODE OR NOT DEFINED BUILD_EAGER_MODE))
   add_subdirectory(${TORCH_XPU_OPS_ROOT}/test/sycl ${CMAKE_BINARY_DIR}/test_sycl)
 endif()
 
