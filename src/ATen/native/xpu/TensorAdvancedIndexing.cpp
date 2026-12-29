@@ -29,6 +29,7 @@
 #include <ATen/native/xpu/sycl/ScatterGatherKernels.h>
 #include <ATen/ops/ones_like.h>
 #include <ATen/ops/zeros_like.h>
+#include <comm/SYCLContext.h>
 #include <comm/xpu_aten.h>
 #include <torch/library.h>
 
@@ -143,6 +144,9 @@ Tensor count_nonzero_xpu(const Tensor& self, IntArrayRef dims) {
   return (self != 0).sum(dims);
 }
 
+// Not in cmake/xpu_op_allowlist.txt of PyTorch: gives wrong results for more
+// than 16 indices as kernels sum values in local memory for all reductions.
+#ifndef PYTORCH_LIBSYCL_COMPAT
 TORCH_IMPL_FUNC(index_reduce_xpu_out)
 (const Tensor& self,
  int64_t dim,
@@ -181,6 +185,7 @@ TORCH_IMPL_FUNC(index_reduce_xpu_out)
         ".");
   }
 }
+#endif // PYTORCH_LIBSYCL_COMPAT
 
 } // namespace native
 } // namespace at
