@@ -255,6 +255,8 @@ macro(set_build_flags)
     # Unlike DPC++, clang does not optimize host code by default. Go first to be
     # overridden by -O0 of Debug build.
     list(PREPEND SYCL_KERNEL_OPTIONS -O2)
+    # Use builtins instead of calls to libm, which is not available on device.
+    list(APPEND SYCL_KERNEL_OPTIONS -Xarch_device -fno-math-errno)
     # There is no separate device link step, see SYCL_LINK_DEVICE_OBJECTS.
     list(APPEND SYCL_KERNEL_OPTIONS -fno-gpu-rdc)
     # Kernels are JIT compiled by images. Make an image for each kernel, or the
