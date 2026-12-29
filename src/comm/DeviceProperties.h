@@ -31,6 +31,10 @@ namespace sycl {
 template <class KernelClass>
 static int64_t syclMaxWorkGroupSize(
     at::DeviceIndex dev_id = at::xpu::current_device()) {
+#ifdef PYTORCH_LIBSYCL_COMPAT
+  // Kernels can't be queried, use the limit of the device.
+  return at::xpu::getDeviceProperties(dev_id)->max_work_group_size;
+#else
   auto& ctx = c10::xpu::get_device_context();
   auto& dev = c10::xpu::get_raw_device(dev_id);
 
@@ -45,6 +49,7 @@ static int64_t syclMaxWorkGroupSize(
 
   ::sycl::kernel k = kbundle.get_kernel(kid);
   return k.get_info<::sycl::info::kernel_device_specific::work_group_size>(dev);
+#endif
 }
 
 template <class KernelClass>
@@ -54,6 +59,7 @@ static int64_t syclMaxWorkGroupSize(
   return syclMaxWorkGroupSize<KernelClass>(dev_id);
 }
 
+#ifdef SYCL_EXT_ONEAPI_FREE_FUNCTION_KERNELS
 // For SYCL free function
 template <auto* kptr>
 static int64_t syclMaxWorkGroupSize(
@@ -77,6 +83,7 @@ static int64_t syclMaxWorkGroupSize(
       ::sycl::info::kernel_device_specific::work_group_size>(ctx, dev);
 #endif
 }
+#endif // SYCL_EXT_ONEAPI_FREE_FUNCTION_KERNELS
 
 static inline int64_t syclDeviceMaxWorkGroupSize(
     at::DeviceIndex dev_id = at::xpu::current_device()) {

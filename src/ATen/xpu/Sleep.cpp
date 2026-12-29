@@ -20,7 +20,7 @@
 namespace at::xpu {
 
 void sleep(uint64_t cycles) {
-#if SYCL_COMPILER_VERSION >= 20260000
+#if SYCL_COMPILER_VERSION >= 20260000 && !defined(PYTORCH_LIBSYCL_COMPAT)
   // SYCL free-function kernel compiled at runtime via the online-compilation
   // extension (sycl_ext_oneapi_kernel_compiler).
   static const std::string source = R"""(
