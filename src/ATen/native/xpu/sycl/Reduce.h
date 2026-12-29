@@ -789,7 +789,10 @@ struct ReduceOp {
 
     // tail
     index_t tail_start = end - end % input_vec_size;
-    if (config.should_reduce_tail(pos)) {
+    // There is no tail if input_vec_size is 1. Skip it explicitly: otherwise
+    // the check below becomes end + id < end, which LLVM turns into an add with
+    // carry (OpIAddCarry), and the GPU driver fails to link such kernels.
+    if (input_vec_size > 1 && config.should_reduce_tail(pos)) {
       int idx = tail_start + pos.get_local_id(1);
       if ((index_t)idx < end) {
         const auto value = c10::load(data + idx);
