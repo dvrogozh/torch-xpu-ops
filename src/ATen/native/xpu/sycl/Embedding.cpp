@@ -96,7 +96,7 @@ Tensor embedding_dense_backward_kernel(
 }
 
 template <typename scalar_t, typename accscalar_t, typename index_t>
-struct RenormKernelFunctor {
+struct RenormKernelFunctor : public __SYCL_KER_CONFIG_CONVENTION__ {
   void operator()(sycl::nd_item<1> item) const {
     int tid = item.get_local_linear_id();
     int sgSize = item.get_local_range(0);
@@ -141,7 +141,7 @@ struct RenormKernelFunctor {
   }
 
   void sycl_ker_config_convention(sycl::handler& cgh) {
-    smem_ = sycl_local_acc_t<scalar_t>(smem_size_, cgh);
+    smem_ = sycl_local_acc_t<accscalar_t>(smem_size_, cgh);
   }
   RenormKernelFunctor(
       scalar_t* weights,
