@@ -283,9 +283,9 @@ endfunction()
 
 macro(SYCL_LINK_DEVICE_OBJECTS output_file sycl_target)
   set(object_files)
-  # Upstream clang links device code when it compiles each source file, so there
-  # is nothing to do. Callers get an empty device object.
-  if(XPU_SYCL_COMPILER STREQUAL "clang")
+  if(XPU_SYCL_COMPILER STREQUAL "clang" AND NOT USE_SYCL_RELOCATABLE_LINK)
+    # Device code is linked when each source file is compiled, so there is
+    # nothing to do. Callers get an empty device object.
     set(device_object)
   else()
     list(APPEND object_files ${ARGN})
@@ -323,15 +323,25 @@ macro(SYCL_LINK_DEVICE_OBJECTS output_file sycl_target)
       set(verbose_output OFF)
     endif()
 
+    if(XPU_SYCL_COMPILER STREQUAL "clang")
+      set(_sycl_device_link_args -fsycl ${SYCL_RDC_FLAG} -r ${object_files})
+      # Unlike with -fsycl-link, the output has host code of all the objects as
+      # well: callers must not link them again.
+      set(${sycl_target}_sycl_objects)
+    else()
+      set(_sycl_device_link_args
+        ${SYCL_device_link_flags}
+        -fsycl-link ${object_files}
+        -Xs ${SYCL_OFFLINE_COMPILER_FLAGS})
+    endif()
+
     # Build the generated file and dependency file ##########################
     add_custom_command(
       OUTPUT ${output_file}
       DEPENDS ${object_files}
       COMMAND ${CMAKE_COMMAND} -E make_directory "$<PATH:REMOVE_FILENAME,${output_file}>"
       COMMAND ${CMAKE_SYCL_COMPILER_LAUNCHER} ${SYCL_EXECUTABLE}
-      ${SYCL_device_link_flags}
-      -fsycl-link ${object_files}
-      -Xs ${SYCL_OFFLINE_COMPILER_FLAGS}
+      ${_sycl_device_link_args}
       -o ${output_file}
       COMMENT "Building SYCL device link file ${output_file_relative_path}"
       )

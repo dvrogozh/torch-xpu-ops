@@ -8,6 +8,10 @@
 
 # Setup building flags for SYCL device and host codes.
 
+# Experiment, for upstream clang only: how device code is linked.
+option(USE_SYCL_RDC "Build SYCL kernels with -fgpu-rdc rather than -fno-gpu-rdc" ON)
+option(USE_SYCL_RELOCATABLE_LINK "Link SYCL objects of each library with 'clang++ -r'" ON)
+
 function(CHECK_SYCL_FLAG FLAG VARIABLE_NAME)
   set(TEMP_DIR "${CMAKE_BINARY_DIR}/temp")
   file(MAKE_DIRECTORY ${TEMP_DIR})
@@ -255,8 +259,12 @@ macro(set_build_flags)
     # Unlike DPC++, clang does not optimize host code by default. Go first to be
     # overridden by -O0 of Debug build.
     list(PREPEND SYCL_KERNEL_OPTIONS -O2)
-    # There is no separate device link step, see SYCL_LINK_DEVICE_OBJECTS.
-    list(APPEND SYCL_KERNEL_OPTIONS -fno-gpu-rdc)
+    if(USE_SYCL_RDC)
+      set(SYCL_RDC_FLAG -fgpu-rdc)
+    else()
+      set(SYCL_RDC_FLAG -fno-gpu-rdc)
+    endif()
+    list(APPEND SYCL_KERNEL_OPTIONS ${SYCL_RDC_FLAG})
   endif()
 
   list(APPEND SYCL_COMPILE_FLAGS ${SYCL_KERNEL_OPTIONS} ${SYCL_HOST_FLAGS})
