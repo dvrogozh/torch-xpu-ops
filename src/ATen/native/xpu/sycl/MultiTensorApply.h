@@ -133,6 +133,10 @@ void launch_multi_tensor_apply_kernel(
     U callable,
     int num_wg,
     ArgTypes... args) {
+  // All tensors are empty. libsycl can't submit a kernel with an empty range.
+  if (num_wg == 0) {
+    return;
+  }
   auto& q = getCurrentSYCLQueue();
   int64_t simd = syclMaxSubGroupSize();
   int64_t max_wg_size = multi_tensor_apply_kernel_get_wg_size(simd);

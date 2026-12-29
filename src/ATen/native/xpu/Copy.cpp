@@ -157,12 +157,10 @@ void copy_device_to_device(
 
   if (memcpy_eligible) {
     memcpyAsync(iter, copy_stream, p2p_enabled);
-#ifndef PYTORCH_LIBSYCL_COMPAT // requires sycl::local_accessor
   } else if (
       same_type && same_conj && same_neg &&
       can_use_channels_last_transpose_kernel(iter)) {
     channels_last_transpose_kernel(iter);
-#endif
   } else {
     if (same_neg) {
       if (!same_conj) {

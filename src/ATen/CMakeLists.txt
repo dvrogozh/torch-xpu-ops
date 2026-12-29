@@ -14,11 +14,12 @@ file(GLOB xpu_sycltla "native/transformers/xpu/flash_attn/sycltla/*.cpp")
 file(GLOB xpu_sleep "xpu/Sleep.cpp")
 
 if(DEFINED BUILD_EAGER_MODE AND NOT BUILD_EAGER_MODE)
-  # Subset of kernels which matches cmake/xpu_op_allowlist.txt in PyTorch.
-  list(FILTER xpu_native_cpp INCLUDE REGEX
-    "/native/xpu/(BinaryOps|CompareOps|Copy|Fill|Indexing|Nonzero|ReduceAllOps|ReduceOps|Resize|ScanKernels|TensorAdvancedIndexing|TensorFactories|TensorShape|UnaryOps|XPUScalar)\\.cpp$|/flash_attn/flash_api\\.cpp$")
-  list(FILTER xpu_sycl INCLUDE REGEX
-    "/native/xpu/sycl/(AbsKernel|CompareKernels|ComplexKernels|CopyKernel|CopysignKernel|CumminmaxKernel|CumprodKernel|CumsumKernel|FillKernel|GcdLcmKernels|IGammaKernel|Indexing|LogAddExpKernels|LogcumsumexpKernel|MaxMinElementwiseKernels|NonzeroKernel|Reduce[A-Za-z]*|ResizeKernel|ScatterGatherKernels|Shape|StepKernels|TensorFactoriesKernels|TensorShapeKernels|ZetaKernel|(Binary|Unary)[A-Za-z0-9]*|[A-Za-z]*Polynomial[A-Za-z]*)\\.cpp$")
+  # Sources which can't be built by upstream clang yet, and the ones which use them.
+  # Operators have to match cmake/xpu_op_allowlist.txt in PyTorch.
+  list(FILTER xpu_native_cpp EXCLUDE REGEX
+    "/native/(sparse|nested)/|/native/xpu/(BatchNorm|LayerNorm|LinearInt4|Repeat|SoftMax|WeightNorm)\\.cpp$")
+  list(FILTER xpu_sycl EXCLUDE REGEX
+    "/native/(sparse|nested)/|/sycl/(BatchNormKernels|Dequant_int4|LayerNormKernels|LinearInt4|RepeatKernel|SoftMaxKernels|TensorTopKSbtopkKernel[_k0-9]*|TensorTopKSingleWgKernel|WeightNormKernels)\\.cpp$")
 endif()
 
 if(USE_ONEMKL_XPU)

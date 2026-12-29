@@ -36,6 +36,20 @@ void topk_out_with_sort(
   indices.copy_(sorted_indices.narrow(dim, 0, k));
 }
 
+#ifdef PYTORCH_LIBSYCL_COMPAT
+// The optimized kernels need Intel extensions which upstream clang lacks.
+SbtopkResult sbtopk_try_launch(
+    const at::Tensor&,
+    int64_t,
+    int64_t,
+    int64_t,
+    bool,
+    const at::Tensor&,
+    const at::Tensor&) {
+  return SbtopkResult::FAILED;
+}
+#endif
+
 void topk_kernel(
     const at::Tensor& input,
     int64_t k,
