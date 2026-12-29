@@ -283,7 +283,13 @@ endfunction()
 
 macro(SYCL_LINK_DEVICE_OBJECTS output_file sycl_target)
   set(object_files)
-  list(APPEND object_files ${ARGN})
+  # Upstream clang links device code when it compiles each source file, so there
+  # is nothing to do. Callers get an empty device object.
+  if(XPU_SYCL_COMPILER STREQUAL "clang")
+    set(device_object)
+  else()
+    list(APPEND object_files ${ARGN})
+  endif()
 
   if(object_files)
 

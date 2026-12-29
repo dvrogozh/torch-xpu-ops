@@ -248,7 +248,30 @@ macro(set_build_flags)
     message(STATUS "Compile Intel GPU AOT Targets for ${AOT_TARGETS}")
   endif()
 
+  if(XPU_SYCL_COMPILER STREQUAL "clang")
+    # Upstream clang supports only JIT and knows only a subset of DPC++ options.
+    list(FILTER SYCL_KERNEL_OPTIONS EXCLUDE REGEX
+      "^-fsycl-targets=|^-fsycl-fp64-conv-emu$|^-fno-sycl-|^-foffload-fp32-prec-|-debug-disables-optimization$")
+    # Unlike DPC++, clang does not optimize host code by default. Go first to be
+    # overridden by -O0 of Debug build.
+    list(PREPEND SYCL_KERNEL_OPTIONS -O2)
+    # There is no separate device link step, see SYCL_LINK_DEVICE_OBJECTS.
+    list(APPEND SYCL_KERNEL_OPTIONS -fno-gpu-rdc)
+    # Kernels are JIT compiled by images. Make an image for each kernel, or the
+    # first use of a kernel compiles all kernels of the source file.
+    list(APPEND SYCL_KERNEL_OPTIONS -Xoffload-linker --module-split-mode=kernel)
+  endif()
+
   list(APPEND SYCL_COMPILE_FLAGS ${SYCL_KERNEL_OPTIONS} ${SYCL_HOST_FLAGS})
+
+  if(XPU_SYCL_COMPILER STREQUAL "clang" AND NOT "$ENV{XPU_DEVICE_DEBUG}" STREQUAL "1")
+    # Options of Debug build apply to device code as well. Override them to follow
+    # the rules for device debug flags above.
+    list(APPEND SYCL_COMPILE_FLAGS -Xarch_device -O2)
+    if(NOT "$ENV{DEBUG_XPU}" STREQUAL "1")
+      list(APPEND SYCL_COMPILE_FLAGS -Xarch_device -g0)
+    endif()
+  endif()
 
   set(SYCL_OFFLINE_COMPILER_FLAGS "${SYCL_OFFLINE_COMPILER_AOT_OPTIONS}${SYCL_OFFLINE_COMPILER_CG_OPTIONS}")
 endmacro()
