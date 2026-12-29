@@ -279,7 +279,9 @@ template <typename scalar_t>
 struct UniqueDimEqualFunctor {
   template <typename T>
   bool operator()(T a, T b) const {
-    for (int64_t i = 0; i < n_; ++i) {
+    // Counts down since LLVM turns the end check of the opposite loop into an
+    // add with carry (OpIAddCarry), which the GPU driver fails to link.
+    for (int64_t i = n_ - 1; i >= 0; --i) {
       scalar_t lhs = c10::load(&input_flat_ptr_[i + a * n_]);
       scalar_t rhs = c10::load(&input_flat_ptr_[i + b * n_]);
       if (lhs != rhs) {

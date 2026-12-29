@@ -104,50 +104,37 @@ struct PhiloxState {
 
 using randStatePhilox4_32_10_t = PhiloxState;
 
+// Returns carry. Uses bit operations since LLVM turns a comparison, sum < word,
+// into an add with carry (OpIAddCarry), which the GPU driver fails to link.
+static inline uint32_t philox_add_carry(
+    uint32_t& word,
+    uint32_t value,
+    uint32_t carry) {
+  const uint32_t sum = word + value + carry;
+  carry = ((word & value) | ((word | value) & ~sum)) >> 31;
+  word = sum;
+  return carry;
+}
+
 static inline void philox_counter_incr(PhiloxState* state, uint64_t n) {
   const uint32_t low_word = static_cast<uint32_t>(n);
   const uint32_t high_word = static_cast<uint32_t>(n >> 32);
 
-  const uint32_t old_c0 = state->counter.val[0];
-  state->counter.val[0] += low_word;
-  uint32_t carry = (state->counter.val[0] < old_c0) ? 1u : 0u;
-
-  const uint32_t old_c1 = state->counter.val[1];
-  state->counter.val[1] += high_word + carry;
-  carry = (state->counter.val[1] < old_c1 ||
-           (carry && state->counter.val[1] == old_c1))
-      ? 1u
-      : 0u;
-
-  if (carry == 0)
-    return;
-
-  const uint32_t old_c2 = state->counter.val[2];
-  state->counter.val[2] += carry;
-  if (state->counter.val[2] >= old_c2)
-    return;
-
-  state->counter.val[3] += 1u;
+  uint32_t carry = philox_add_carry(state->counter.val[0], low_word, 0);
+  carry = philox_add_carry(state->counter.val[1], high_word, carry);
+  carry = philox_add_carry(state->counter.val[2], 0, carry);
+  state->counter.val[3] += carry;
 }
 
 static inline void philox_counter_incr_single(PhiloxState* state) {
-  if (++state->counter.val[0] != 0)
-    return;
-  if (++state->counter.val[1] != 0)
-    return;
-  if (++state->counter.val[2] != 0)
-    return;
-  ++state->counter.val[3];
+  philox_counter_incr(state, 1);
 }
 
 static inline void philox_counter_incr_high(PhiloxState* state, uint64_t n) {
   const uint32_t low_word = static_cast<uint32_t>(n);
   const uint32_t high_word = static_cast<uint32_t>(n >> 32);
 
-  const uint32_t old_c2 = state->counter.val[2];
-  state->counter.val[2] += low_word;
-  const uint32_t carry = (state->counter.val[2] < old_c2) ? 1u : 0u;
-
+  const uint32_t carry = philox_add_carry(state->counter.val[2], low_word, 0);
   state->counter.val[3] += high_word + carry;
 }
 

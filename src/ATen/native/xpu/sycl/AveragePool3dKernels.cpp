@@ -613,7 +613,10 @@ struct AvgPool3dBackwardKernelFunctor {
 
       for (index_t iFrame = tstart; iFrame < tend; ++iFrame) {
         for (index_t iRow = hstart; iRow < hend; ++iRow) {
-          for (index_t iCol = wstart; iCol < wend; ++iCol) {
+          // Counts down since LLVM turns the end check of the opposite loop
+          // into an add with carry (OpIAddCarry), which the GPU driver fails to
+          // link.
+          for (index_t iCol = wend - 1; iCol >= wstart; --iCol) {
             grad_input_data[slice][iFrame][iRow][iCol] = val;
           }
         }

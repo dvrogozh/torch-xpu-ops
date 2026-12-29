@@ -94,8 +94,10 @@ struct UnfoldBackwardFunctor {
         ? (grad_in_dim_size_ - 1)
         : right_fold_idx;
 
-    for (auto fold_idx = left_fold_idx; fold_idx <= right_fold_idx;
-         ++fold_idx) {
+    // Counts down since LLVM turns the end check of the opposite loop into an
+    // add with carry (OpIAddCarry), which the GPU driver fails to link.
+    for (auto fold_idx = right_fold_idx; fold_idx >= left_fold_idx;
+         --fold_idx) {
       auto idx_last_dim = idx_dim - fold_idx * step_;
       *grad_out_data += grad_in_data
           [fold_idx * grad_in_dim_stride_ +
